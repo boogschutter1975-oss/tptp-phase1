@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>TPTP - Review Queue</title>
+ 
+ <!-- Custom CSS -->
+ <link rel="stylesheet" href="static/css/timeline.css">
+ <link rel="stylesheet" href="static/css/review_queue.css">
+ 
+ <!-- Font Awesome -->
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+ <div class="app-container">
+ <!-- Header -->
+ <header class="app-header">
+ <div class="logo">
+ <span class="logo-icon">⛺⛺</span>
+ <h1>TPTP</h1>
+ </div>
+ <nav class="main-nav">
+ <a href="timeline_viewer.html">Timeline</a>
+ <a href="review_queue.html" class="active">Review Queue</a>
+ <a href="#" onclick="showSettings()">Settings</a>
+ </nav>
+ <div class="user-controls">
+ <button class="btn-icon" title="Help" onclick="showHelp()">
+ <i class="fas fa-question-circle"></i>
+ </button>
+ </div>
+ </header>
+
+ <!-- Main Content -->
+ <main class="review-main">
+ <!-- Review Header -->
+ <div class="review-header">
+ <div class="review-title">
+ <h2><i class="fas fa-tasks"></i> Review Queue</h2>
+ <p class="review-subtitle">Review AI-discovered items and confirm they belong to your timeline</p>
+ </div>
+ <div class="review-stats">
+ <div class="stat-card">
+ <span class="stat-number" id="pendingCount">0</span>
+ <span class="stat-label">Pending</span>
+ </div>
+ <div class="stat-card">
+ <span class="stat-number" id="reviewedCount">0</span>
+ <span class="stat-label">Reviewed</span>
+ </div>
+ <div class="stat-card">
+ <span class="stat-number" id="approvedCount">0</span>
+ <span class="stat-label">Approved</span>
+ </div>
+ <div class="stat-card">
+ <span class="stat-number" id="rejectedCount">0</span>
+ <span class="stat-label">Rejected</span>
+ </div>
+ </div>
+ </div>
+
+ <!-- Batch Actions -->
+ <div class="batch-actions">
+ <div class="batch-left">
+ <label class="checkbox-label">
+ <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+ <span>Select All</span>
+ </label>
+ <span class="selected-count" id="selectedCount">0 selected</span>
+ </div>
+ <div class="batch-right">
+ <button class="btn-batch approve" onclick="batchApprove()" disabled id="batchApproveBtn">
+ <i class="fas fa-check"></i> Approve Selected
+ </button>
+ <button class="btn-batch reject" onclick="batchReject()" disabled id="batchRejectBtn">
+ <i class="fas fa-times"></i> Reject Selected
+ </button>
+ <button class="btn-batch unsure" onclick="batchUnsure()" disabled id="batchUnsureBtn">
+ <i class="fas fa-question"></i> Mark Unsure
+ </button>
+ </div>
+ </div>
+
+ <!-- Filters -->
+ <div class="review-filters">
+ <div class="filter-group-inline">
+ <label>Confidence:</label>
+ <select id="confidenceFilter" onchange="filterQueue()">
+ <option value="all">All Levels</option>
+ <option value="high">High (>80%)</option>
+ <option value="medium">Medium (50-80%)</option>
+ <option value="low">Low (<50%)</option>
+ </select>
+ </div>
+ <div class="filter-group-inline">
+ <label>Status:</label>
+ <select id="statusFilter" onchange="filterQueue()">
+ <option value="pending">Pending Review</option>
+ <option value="approved">Approved</option>
+ <option value="rejected">Rejected</option>
+ <option value="unsure">Unsure</option>
+ <option value="all">All Items</option>
+ </select>
+ </div>
+ <div class="filter-group-inline">
+ <label>Source:</label>
+ <select id="sourceFilter" onchange="filterQueue()">
+ <option value="all">All Sources</option>
+ <option value="news">News Archives</option>
+ <option value="tourism">Tourism Sites</option>
+ <option value="sports">Sports Events</option>
+ <option value="social">Social Media</option>
+ </select>
+ </div>
+ <div class="filter-group-inline search-inline">
+ <input type="text" id="queueSearch" placeholder="Search..." onkeyup="filterQueue()">
+ <button onclick="filterQueue()"><i class="fas fa-search"></i></button>
+ </div>
+ </div>
+
+ <!-- Review Grid -->
+ <div class="review-grid" id="reviewGrid">
+ <!-- Items will be loaded here -->
+ </div>
+
+ <!-- Empty State -->
+ <div class="empty-state" id="emptyState" style="display: none;">
+ <i class="fas fa-check-circle"></i>
+ <h3>All Caught Up!</h3>
+ <p>No items pending review. Check back later for new discoveries.</p>
+ </div>
+
+ <!-- Load More -->
+ <div class="load-more" id="loadMore">
+ <button onclick="loadMoreItems()">Load More</button>
+ </div>
+ </main>
+
+ <!-- Detail Modal -->
+ <div class="modal" id="detailModal">
+ <div class="modal-content modal-large">
+ <div class="modal-header">
+ <h2>Review Item Details</h2>
+ <button class="close-btn" onclick="closeDetailModal()">&times;</button>
+ </div>
+ <div class="modal-body">
+ <div class="detail-layout">
+ <div class="detail-image-section">
+ <img src="" alt="Review item" id="detailImage">
+ <div class="image-actions">
+ <button onclick="openFullImage()"><i class="fas fa-expand"></i> Full Size</button>
+ <button onclick="downloadImage()"><i class="fas fa-download"></i> Download</button>
+ </div>
+ </div>
+ <div class="detail-info-section">
+ <div class="detail-header">
+ <span class="confidence-badge-large" id="detailConfidence">
+ <span class="confidence-dot high"></span>
+ <span class="confidence-text">95% Match</span>
+ </span>
+ <span class="source-badge" id="detailSource">
+ <i class="fas fa-newspaper"></i> News Archive
+ </span>
+ </div>
+ 
+ <div class="detail-section">
+ <h4><i class="fas fa-calendar"></i> Suggested Date</h4>
+ <p id="detailDate">July 15, 1990</p>
+ <p class="detail-reason" id="dateReason">Based on image metadata and clothing style</p>
+ </div>
+ 
+ <div class="detail-section">
+ <h4><i class="fas fa-map-marker-alt"></i> Suggested Location</h4>
+ <p id="detailLocation">Efteling Theme Park, Kaatsheuvel</p>
+ <div class="mini-map" id="detailMap"></div>
+ </div>
+ 
+ <div class="detail-section">
+ <h4><i class="fas fa-search"></i> Context Clues</h4>
+ <ul id="detailContext">
+ <li>Facial recognition match: 0.42 distance</li>
+ <li>Location matches your timeline: Efteling visit 1990</li>
+ <li>Clothing style consistent with 1990s</li>
+ </ul>
+ </div>
+ 
+ <div class="detail-section">
+ <h4><i class="fas fa-link"></i> Source</h4>
+ <a href="#" id="detailSourceLink" target="_blank">View Original Source</a>
+ </div>
+ </div>
+ </div>
+ </div>
+ <div class="modal-footer">
+ <button class="btn-reject" onclick="reviewItem('reject')">
+ <i class="fas fa-times"></i> Not Me
+ </button>
+ <button class="btn-unsure" onclick="reviewItem('unsure')">
+ <i class="fas fa-question"></i> Unsure
+ </button>
+ <button class="btn-approve" onclick="reviewItem('approve')">
+ <i class="fas fa-check"></i> Yes, That's Me
+ </button>
+ </div>
+ </div>
+ </div>
+
+ <!-- Full Image Lightbox -->
+ <div class="lightbox" id="imageLightbox">
+ <button class="lightbox-close" onclick="closeImageLightbox()">&times;</button>
+ <img src="" alt="Full size" id="lightboxFullImage">
+ <div class="lightbox-info" id="lightboxInfo"></div>
+ </div>
+
+ <!-- Toast Notifications -->
+ <div class="toast-container" id="toastContainer"></div>
+ </div>
+
+ <!-- JavaScript -->
+ <script src="static/js/review_queue.js"></script>
+</body>
+</html>

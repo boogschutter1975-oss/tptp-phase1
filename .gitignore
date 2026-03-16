@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Database files (encrypted, don't commit)
+*.db
+*.db-journal
+
+# OS
+.DS_Store
+Thumbs.db
+
+# TPTP specific
+.a0proj/memory/
+.pytest_cache/
+*.log
+
+# Secrets (never commit)
+secrets.env
+.a0proj/secrets.env

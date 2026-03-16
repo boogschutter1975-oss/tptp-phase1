@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPTP - Timeline Past to Present</title>
+    
+    <!-- Vis.js Timeline -->
+    <script src="https://unpkg.com/vis-timeline/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <link href="https://unpkg.com/vis-timeline/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css" />
+    
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="static/css/timeline.css">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <span class="logo-icon">⛺⛺</span>
+                <h1>TPTP</h1>
+            </div>
+            <nav class="main-nav">
+                <a href="timeline_viewer.html" class="active">Timeline</a>
+                <a href="review_queue.html">Review Queue</a>
+                <a href="#" onclick="showSettings()">Settings</a>
+            </nav>
+            <div class="user-controls">
+                <button class="btn-icon" title="Help" onclick="showHelp()">
+                    <i class="fas fa-question-circle"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Sidebar Filters -->
+            <aside class="sidebar">
+                <div class="filter-section">
+                    <h3><i class="fas fa-filter"></i> Filters</h3>
+                    
+                    <!-- Date Range -->
+                    <div class="filter-group">
+                        <label>Date Range</label>
+                        <div class="date-inputs">
+                            <input type="date" id="dateFrom" placeholder="From">
+                            <input type="date" id="dateTo" placeholder="To">
+                        </div>
+                        <input type="range" id="dateRange" min="0" max="100" value="50" class="range-slider">
+                    </div>
+
+                    <!-- Event Types -->
+                    <div class="filter-group">
+                        <label>Event Types</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" value="birth" checked> <i class="fas fa-baby"></i> Birth</label>
+                            <label><input type="checkbox" value="school" checked> <i class="fas fa-graduation-cap"></i> School</label>
+                            <label><input type="checkbox" value="sport" checked> <i class="fas fa-running"></i> Sports</label>
+                            <label><input type="checkbox" value="travel" checked> <i class="fas fa-plane"></i> Travel</label>
+                            <label><input type="checkbox" value="work" checked> <i class="fas fa-briefcase"></i> Work</label>
+                            <label><input type="checkbox" value="photo" checked> <i class="fas fa-camera"></i> Photos</label>
+                            <label><input type="checkbox" value="news" checked> <i class="fas fa-newspaper"></i> News</label>
+                        </div>
+                    </div>
+
+                    <!-- Confidence Level -->
+                    <div class="filter-group">
+                        <label>Confidence Level</label>
+                        <div class="confidence-filters">
+                            <label class="confidence-high">
+                                <input type="checkbox" value="high" checked>
+                                <span class="confidence-dot high"></span> High (>80%)
+                            </label>
+                            <label class="confidence-medium">
+                                <input type="checkbox" value="medium" checked>
+                                <span class="confidence-dot medium"></span> Medium (50-80%)
+                            </label>
+                            <label class="confidence-low">
+                                <input type="checkbox" value="low" checked>
+                                <span class="confidence-dot low"></span> Low (<50%)
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="filter-group">
+                        <label>Search</label>
+                        <div class="search-box">
+                            <input type="text" id="searchInput" placeholder="Search events...">
+                            <button onclick="searchEvents()"><i class="fas fa-search"></i></button>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" onclick="applyFilters()">Apply Filters</button>
+                    <button class="btn-secondary" onclick="resetFilters()">Reset</button>
+                </div>
+
+                <!-- Stats -->
+                <div class="stats-section">
+                    <h3><i class="fas fa-chart-bar"></i> Statistics</h3>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Events:</span>
+                        <span class="stat-value" id="totalEvents">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Photos:</span>
+                        <span class="stat-value" id="totalPhotos">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Locations:</span>
+                        <span class="stat-value" id="totalLocations">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Coverage:</span>
+                        <span class="stat-value" id="timelineCoverage">0%</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Timeline Area -->
+            <div class="timeline-area">
+                <!-- Zoom Controls -->
+                <div class="timeline-controls">
+                    <div class="zoom-controls">
+                        <button onclick="zoomOut()" title="Zoom Out"><i class="fas fa-minus"></i></button>
+                        <span class="zoom-level" id="zoomLevel">Year</span>
+                        <button onclick="zoomIn()" title="Zoom In"><i class="fas fa-plus"></i></button>
+                        <button onclick="fitTimeline()" title="Fit All"><i class="fas fa-compress-arrows-alt"></i></button>
+                    </div>
+                    <div class="view-modes">
+                        <button class="view-btn active" data-view="timeline" onclick="switchView('timeline')">
+                            <i class="fas fa-stream"></i> Timeline
+                        </button>
+                        <button class="view-btn" data-view="map" onclick="switchView('map')">
+                            <i class="fas fa-map"></i> Map
+                        </button>
+                        <button class="view-btn" data-view="split" onclick="switchView('split')">
+                            <i class="fas fa-columns"></i> Split
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Timeline Container -->
+                <div class="timeline-container" id="timelineContainer">
+                    <div id="visualization"></div>
+                </div>
+
+                <!-- Map Container -->
+                <div class="map-container" id="mapContainer" style="display: none;">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Event Detail Modal -->
+        <div class="modal" id="eventModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Event Details</h2>
+                    <button class="close-btn" onclick="closeModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="event-info">
+                        <div class="event-date-badge" id="modalDate">
+                            <span class="day">15</span>
+                            <span class="month">JAN</span>
+                            <span class="year">1990</span>
+                        </div>
+                        <div class="event-meta">
+                            <span class="event-type" id="modalType">
+                                <i class="fas fa-graduation-cap"></i> School
+                            </span>
+                            <span class="confidence-badge" id="modalConfidence">
+                                <span class="confidence-dot high"></span> 95% Confidence
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="event-description" id="modalDescription">
+                        Event description goes here...
+                    </div>
+
+                    <!-- Image Gallery -->
+                    <div class="image-gallery" id="modalGallery">
+                        <h4><i class="fas fa-images"></i> Photos</h4>
+                        <div class="gallery-grid" id="galleryGrid">
+                            <!-- Images will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Location Map -->
+                    <div class="event-location" id="modalLocation">
+                        <h4><i class="fas fa-map-marker-alt"></i> Location</h4>
+                        <div id="eventMap" class="event-map"></div>
+                        <p class="location-address" id="locationAddress"></p>
+                    </div>
+
+                    <!-- Context Clues -->
+                    <div class="context-clues" id="modalContext">
+                        <h4><i class="fas fa-search"></i> Discovery Context</h4>
+                        <ul id="contextList">
+                            <!-- Context clues will be loaded here -->
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeModal()">Close</button>
+                    <button class="btn-primary" onclick="editEvent()">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Lightbox -->
+        <div class="lightbox" id="lightbox">
+            <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+            <button class="lightbox-nav prev" onclick="prevImage()"><i class="fas fa-chevron-left"></i></button>
+            <img src="" alt="Full size" id="lightboxImage">
+            <button class="lightbox-nav next" onclick="nextImage()"><i class="fas fa-chevron-right"></i></button>
+            <div class="lightbox-caption" id="lightboxCaption"></div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="static/js/timeline.js"></script>
+</body>
+</html>
